@@ -107,34 +107,30 @@ changes would require a separate review step.
 
 ## Native compilation
 
-The bundled interpreter is the supported route. Running
-`./scripts/build.sh --native` exercises the LLVM backend and currently
-stops at the native layout of a `vec<Finding>` field.
+An LLVM-enabled SDK can build a native executable with the standalone
+compiler, assembler and linker. From this unit's root, run
 
-```
-[NativeCodegen] native struct schema 'nil::std::collections::vec<...::Finding>'
-field 'items' of type 'array<...::Finding>' has an unsupported native handle
-layout
+```sh
+./scripts/build.sh --native
+./build/nilcheck src/main.ny
 ```
 
-The same limitation applies to a vector of two-field Ny structs and to
-Matrix records. See [NIL-0034](https://github.com/exec-software/exec-nilf-compiler/blob/main/docs/design/NIL-0034-native-vectors-of-structs.md)
-for the supported field types. Two implementation choices avoid related
-layout constraints.
+The native build replaces `build/nilcheck`. It receives arguments directly.
+To switch back to the bundled interpreter, run `./scripts/build.sh` and use
+`./build/nilcheck -- src/main.ny`. Both builds were checked on Linux x86-64
+with the [framework at 7666887](https://github.com/exec-software/exec-nilf/tree/76668871ca2a4da85434397f6640cb777ea52cdb).
+The native check exercised a vector of findings in the scanner's record
+layout. See the [build script decision](docs/design/NIL-0200-executable-build-script.md)
+for the checks and their scope.
 
-- A profile's disabled-rule list is one space-delimited `text` rather than a
-  `vec<text>`. A rule id contains no spaces, so nothing is lost.
-- The path arguments are re-read from argv where they are needed instead of
-  being held in the options record. A path *can* contain a space, so the
-  delimited trick would have been wrong there.
-
-Findings stay in typed records so the compiler can check that related
-fields travel together. A native executable would take `nilcheck --fix src/`
-directly, without the interpreter's argument separator.
+The scanner keeps findings in typed records. A profile stores its disabled
+rule IDs in one space-delimited string because IDs contain no spaces. Paths
+can contain spaces, so the scanner reads each path from the original argument
+list when needed.
 
 ## Source package
 
-[NIL Framework](https://github.com/exec-software/exec-nil-framework) mounts this
+[NIL Framework](https://github.com/exec-software/exec-nilf) mounts this
 unit at `framework/nilcheck`. The [Execute project](djinn.nilf-check.nildata) and
 [version](version) identify the source archive independently of SDK releases.
 
